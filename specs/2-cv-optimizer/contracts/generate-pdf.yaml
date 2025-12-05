@@ -1,0 +1,88 @@
+openapi: 3.0.3
+info:
+  title: CV PDF Generator API
+  description: API endpoint for generating PDF from optimized CV
+  version: 1.0.0
+
+paths:
+  /api/generate-pdf:
+    post:
+      summary: Generate PDF from optimized CV
+      description: |
+        Takes an optimized CV object and generates a professionally
+        formatted PDF document for download.
+      operationId: generatePDF
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GeneratePDFRequest'
+      responses:
+        '200':
+          description: PDF generated successfully
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              description: 'attachment; filename="optimized-cv.pdf"'
+            Content-Length:
+              schema:
+                type: integer
+              description: Size of the PDF in bytes
+        '400':
+          description: Invalid CV data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error: "Invalid CV data provided"
+                code: "INVALID_INPUT"
+        '500':
+          description: PDF generation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error: "Failed to generate PDF. Please try again."
+                code: "GENERATION_ERROR"
+
+components:
+  schemas:
+    GeneratePDFRequest:
+      type: object
+      required:
+        - cv
+      properties:
+        cv:
+          $ref: './optimize-cv.yaml#/components/schemas/OptimizedCV'
+        template:
+          type: string
+          enum: [professional]
+          default: professional
+          description: PDF template style (future expansion)
+
+    ErrorResponse:
+      type: object
+      required:
+        - success
+        - error
+        - code
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+        error:
+          type: string
+        code:
+          type: string
+          enum: [INVALID_INPUT, GENERATION_ERROR, TEMPLATE_ERROR]

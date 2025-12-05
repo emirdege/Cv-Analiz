@@ -1,0 +1,351 @@
+openapi: 3.0.3
+info:
+  title: CV Optimizer API
+  description: API endpoint for AI-powered CV optimization
+  version: 1.0.0
+
+paths:
+  /api/optimize-cv:
+    post:
+      summary: Optimize CV content using AI
+      description: |
+        Analyzes the provided CV text and returns an optimized version with:
+        - Enhanced professional language
+        - ATS-optimized keywords
+        - Skill level assessments
+        - Structured sections
+      operationId: optimizeCV
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OptimizeCVRequest'
+            example:
+              resumeText: |
+                John Doe
+                Software Developer
+                john@email.com
+
+                Experience:
+                ABC Company - Developer (2020-Present)
+                - Built web applications
+                - Worked with React and Node.js
+
+                Skills: JavaScript, React, Node.js, Python
+              targetRole: "Senior Frontend Developer"
+              language: "en"
+      responses:
+        '200':
+          description: Successfully optimized CV
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OptimizeCVResponse'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error: "Resume text is required"
+                code: "INVALID_INPUT"
+        '500':
+          description: AI processing error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error: "Failed to process CV. Please try again."
+                code: "AI_ERROR"
+
+components:
+  schemas:
+    OptimizeCVRequest:
+      type: object
+      required:
+        - resumeText
+        - language
+      properties:
+        resumeText:
+          type: string
+          minLength: 100
+          description: Original CV text content
+        targetRole:
+          type: string
+          description: Target job position for optimization
+        language:
+          type: string
+          enum: [tr, en]
+          description: CV language
+
+    OptimizeCVResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/OptimizedCV'
+
+    OptimizedCV:
+      type: object
+      required:
+        - originalAtsScore
+        - optimizedAtsScore
+        - language
+        - contact
+        - summary
+        - experience
+        - education
+        - skills
+        - improvements
+        - generatedAt
+      properties:
+        originalAtsScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+        optimizedAtsScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+        language:
+          type: string
+          enum: [tr, en]
+        targetRole:
+          type: string
+          nullable: true
+        contact:
+          $ref: '#/components/schemas/ContactInfo'
+        summary:
+          type: string
+          description: Professional summary (2-3 sentences)
+        experience:
+          type: array
+          items:
+            $ref: '#/components/schemas/Experience'
+        education:
+          type: array
+          items:
+            $ref: '#/components/schemas/Education'
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/Skill'
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/Project'
+        certifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Certification'
+        improvements:
+          type: array
+          items:
+            type: string
+          description: List of improvements made
+        generatedAt:
+          type: string
+          format: date-time
+
+    ContactInfo:
+      type: object
+      required:
+        - fullName
+      properties:
+        fullName:
+          type: string
+        email:
+          type: string
+          format: email
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        location:
+          type: string
+          nullable: true
+        linkedin:
+          type: string
+          format: uri
+          nullable: true
+        github:
+          type: string
+          format: uri
+          nullable: true
+        website:
+          type: string
+          format: uri
+          nullable: true
+
+    Experience:
+      type: object
+      required:
+        - id
+        - title
+        - company
+        - startDate
+        - isCurrentRole
+        - bullets
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        company:
+          type: string
+        location:
+          type: string
+          nullable: true
+        startDate:
+          type: string
+        endDate:
+          type: string
+          nullable: true
+        isCurrentRole:
+          type: boolean
+        bullets:
+          type: array
+          items:
+            type: string
+        skillsUsed:
+          type: array
+          items:
+            type: string
+
+    Education:
+      type: object
+      required:
+        - id
+        - degree
+        - institution
+      properties:
+        id:
+          type: string
+        degree:
+          type: string
+        institution:
+          type: string
+        location:
+          type: string
+          nullable: true
+        startDate:
+          type: string
+          nullable: true
+        endDate:
+          type: string
+          nullable: true
+        gpa:
+          type: string
+          nullable: true
+        achievements:
+          type: array
+          items:
+            type: string
+
+    Skill:
+      type: object
+      required:
+        - id
+        - name
+        - level
+        - levelScore
+        - category
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        level:
+          type: string
+          enum: [Beginner, Intermediate, Advanced, Expert]
+        levelScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+        category:
+          type: string
+          enum:
+            - Programming Languages
+            - Frameworks & Libraries
+            - Databases
+            - Cloud & DevOps
+            - Tools & Platforms
+            - Soft Skills
+            - Languages
+            - Other
+
+    Project:
+      type: object
+      required:
+        - id
+        - name
+        - description
+        - technologies
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        technologies:
+          type: array
+          items:
+            type: string
+        url:
+          type: string
+          format: uri
+          nullable: true
+        highlights:
+          type: array
+          items:
+            type: string
+
+    Certification:
+      type: object
+      required:
+        - id
+        - name
+        - issuer
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        issuer:
+          type: string
+        date:
+          type: string
+          nullable: true
+        expiryDate:
+          type: string
+          nullable: true
+        credentialId:
+          type: string
+          nullable: true
+
+    ErrorResponse:
+      type: object
+      required:
+        - success
+        - error
+        - code
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+        error:
+          type: string
+        code:
+          type: string
+          enum: [INVALID_INPUT, AI_ERROR, PARSE_ERROR]

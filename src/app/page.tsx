@@ -2,8 +2,10 @@
 
 import { useState } from 'react';
 import { AnalyzeResumeResponse, TARGET_ROLES, Language, InputMethod } from '@/types';
+import { OptimizedCV, OptimizeCVResult } from '@/types/cv-optimizer';
 import { translations } from '@/lib/translations';
 import PDFUpload from '@/components/PDFUpload';
+import OptimizedCVView from '@/components/OptimizedCVView';
 
 export default function Home() {
   const [language, setLanguage] = useState<Language>('tr');
@@ -14,6 +16,12 @@ export default function Home() {
   const [result, setResult] = useState<AnalyzeResumeResponse | null>(null);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [inputMethod, setInputMethod] = useState<InputMethod>('text');
+
+  // T018: Optimization state
+  const [isOptimizing, setIsOptimizing] = useState(false);
+  const [optimizedCV, setOptimizedCV] = useState<OptimizedCV | null>(null);
+  const [optimizeError, setOptimizeError] = useState<string | null>(null);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const t = translations[language];
 
@@ -56,6 +64,78 @@ export default function Home() {
   const handleTextExtracted = (text: string) => {
     setResumeText(text);
     setError(null);
+  };
+
+  // T017: Handle CV optimization
+  const handleOptimize = async () => {
+    if (!resumeText.trim()) {
+      setOptimizeError(t.errorEmpty);
+      return;
+    }
+
+    setIsOptimizing(true);
+    setOptimizeError(null);
+    setOptimizedCV(null);
+
+    try {
+      const response = await fetch('/api/optimize-cv', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          resumeText,
+          targetRole: targetRole || undefined,
+          language,
+        }),
+      });
+
+      const data: OptimizeCVResult = await response.json();
+
+      if (!data.success) {
+        throw new Error(data.error || 'Failed to optimize CV');
+      }
+
+      setOptimizedCV(data.data);
+    } catch (err) {
+      setOptimizeError(err instanceof Error ? err.message : 'An unexpected error occurred');
+    } finally {
+      setIsOptimizing(false);
+    }
+  };
+
+  // Handle PDF download (placeholder - will be implemented in US2)
+  const handleDownloadPdf = async () => {
+    if (!optimizedCV) return;
+
+    setIsDownloading(true);
+    try {
+      const response = await fetch('/api/generate-pdf', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ cv: optimizedCV }),
+      });
+
+      if (!response.ok) {
+        throw new Error(t.downloadError);
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `optimized-cv-${optimizedCV.contact.fullName.replace(/\s+/g, '-').toLowerCase()}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (err) {
+      setOptimizeError(err instanceof Error ? err.message : t.downloadError);
+    } finally {
+      setIsDownloading(false);
+    }
   };
 
   const handlePDFError = (errorMessage: string) => {
@@ -353,6 +433,93 @@ export default function Home() {
                     ))}
                   </ul>
                 </div>
+
+                {/* T017: Optimize CV Button */}
+                <div className="pt-4 border-t border-slate-700">
+                  {optimizeError && (
+                    <div className="mb-4 p-3 bg-red-900/50 border border-red-500 rounded-lg text-red-300">
+                      {optimizeError}
+                    </div>
+                  )}
+                  <button
+                    onClick={handleOptimize}
+                    disabled={isOptimizing}
+                    className="w-full bg-purple-600 hover:bg-purple-700 disabled:bg-purple-800 disabled:cursor-not-allowed text-white font-semibold py-3 px-6 rounded-lg transition-colors flex items-center justify-center gap-2"
+                  >
+                    {isOptimizing ? (
+                      <>
+                        <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                        </svg>
+                        {t.optimizing}
+                      </>
+                    ) : (
+                      <>
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                        {t.optimizeButton}
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* T019: Optimized CV View */}
+            {optimizedCV && (
+              <div className="mt-8 pt-8 border-t border-slate-700">
+                <div className="flex items-center gap-2 mb-6">
+                  <svg className="w-6 h-6 text-green-400" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                  </svg>
+                  <h2 className="text-xl font-semibold text-white">
+                    {t.optimized}
+                  </h2>
+                </div>
+
+                {/* Score Comparison */}
+                <div className="bg-slate-700 rounded-lg p-4 mb-6 flex items-center justify-around">
+                  <div className="text-center">
+                    <p className="text-slate-400 text-sm">{t.originalScore}</p>
+                    <p className={`text-3xl font-bold ${getScoreColor(optimizedCV.originalAtsScore)}`}>
+                      {optimizedCV.originalAtsScore}
+                    </p>
+                  </div>
+                  <svg className="w-8 h-8 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                  </svg>
+                  <div className="text-center">
+                    <p className="text-slate-400 text-sm">{t.optimizedScore}</p>
+                    <p className={`text-3xl font-bold ${getScoreColor(optimizedCV.optimizedAtsScore)}`}>
+                      {optimizedCV.optimizedAtsScore}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Improvements List */}
+                {optimizedCV.improvements.length > 0 && (
+                  <div className="bg-green-900/30 border border-green-700 rounded-lg p-4 mb-6">
+                    <h4 className="text-green-400 font-semibold mb-2">{t.improvements}</h4>
+                    <ul className="space-y-1 text-sm text-slate-300">
+                      {optimizedCV.improvements.map((improvement, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <span className="text-green-400">+</span>
+                          {improvement}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Optimized CV Display */}
+                <OptimizedCVView
+                  cv={optimizedCV}
+                  language={language}
+                  onDownloadPdf={handleDownloadPdf}
+                  isDownloading={isDownloading}
+                />
               </div>
             )}
           </div>
