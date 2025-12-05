@@ -1,0 +1,153 @@
+openapi: 3.0.3
+info:
+  title: CV Template Editor - PDF Generation API
+  version: 2.0.0
+  description: Enhanced PDF generation with template selection and photo support
+
+paths:
+  /api/generate-pdf-v2:
+    post:
+      summary: Generate PDF from edited CV with selected template
+      description: |
+        Creates a PDF document using the specified template,
+        including user photo and all customizations.
+      operationId: generatePdfV2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GeneratePdfV2Request'
+      responses:
+        '200':
+          description: PDF generated successfully
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+                example: 'attachment; filename="John_Doe_CV.pdf"'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: PDF generation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    GeneratePdfV2Request:
+      type: object
+      required:
+        - editableCV
+        - templateId
+      properties:
+        editableCV:
+          $ref: '#/components/schemas/EditableCV'
+        templateId:
+          type: string
+          description: Selected template identifier
+          example: 'professional'
+        photoDataUrl:
+          type: string
+          nullable: true
+          description: User photo as base64 data URL
+          example: 'data:image/jpeg;base64,/9j/4AAQ...'
+
+    EditableCV:
+      type: object
+      required:
+        - baseCV
+        - sectionOrder
+      properties:
+        baseCV:
+          $ref: '#/components/schemas/OptimizedCV'
+        customizations:
+          $ref: '#/components/schemas/CVCustomizations'
+        sectionOrder:
+          type: array
+          items:
+            type: string
+          description: Order of sections to render
+          example: ['contact', 'summary', 'experience', 'skills', 'education']
+        hiddenSections:
+          type: array
+          items:
+            type: string
+          description: Sections to exclude from PDF
+
+    CVCustomizations:
+      type: object
+      properties:
+        contact:
+          type: object
+          additionalProperties: true
+        summary:
+          type: string
+          nullable: true
+        experience:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemCustomization'
+        education:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemCustomization'
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemCustomization'
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemCustomization'
+
+    ItemCustomization:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+        overrides:
+          type: object
+          additionalProperties: true
+        isHidden:
+          type: boolean
+          default: false
+
+    OptimizedCV:
+      type: object
+      description: Reference to existing OptimizedCV type from cv-optimizer
+
+    ErrorResponse:
+      type: object
+      required:
+        - success
+        - error
+        - code
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: string
+          example: 'Invalid template ID'
+        code:
+          type: string
+          enum:
+            - INVALID_INPUT
+            - INVALID_TEMPLATE
+            - PHOTO_ERROR
+            - GENERATION_ERROR
+          example: 'INVALID_TEMPLATE'
