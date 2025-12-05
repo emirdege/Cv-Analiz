@@ -37,3 +37,52 @@ export const TARGET_ROLES = [
 ] as const;
 
 export type TargetRole = typeof TARGET_ROLES[number];
+
+// PDF Upload Types
+export type InputMethod = 'text' | 'pdf';
+
+export type UploadStatus =
+  | 'idle'
+  | 'selected'
+  | 'uploading'
+  | 'processing'
+  | 'success'
+  | 'error';
+
+export type ErrorCode =
+  | 'INVALID_FILE_TYPE'
+  | 'FILE_TOO_LARGE'
+  | 'ENCRYPTED_PDF'
+  | 'NO_TEXT_CONTENT'
+  | 'CORRUPTED_FILE'
+  | 'PROCESSING_ERROR';
+
+export interface PDFInfo {
+  title?: string;
+  author?: string;
+  subject?: string;
+  creator?: string;
+}
+
+export interface ExtractPDFResponse {
+  success: true;
+  text: string;
+  pages: number;
+  info?: PDFInfo;
+}
+
+export interface ExtractPDFError {
+  success: false;
+  error: string;
+  code?: ErrorCode;
+}
+
+export type ExtractPDFResult = ExtractPDFResponse | ExtractPDFError;
+
+export interface UploadState {
+  status: UploadStatus;
+  fileName: string | null;
+  fileSize: number | null;
+  extractedText: string | null;
+  error: string | null;
+}

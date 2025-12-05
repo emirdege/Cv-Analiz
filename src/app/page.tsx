@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { AnalyzeResumeResponse, TARGET_ROLES, Language } from '@/types';
+import { AnalyzeResumeResponse, TARGET_ROLES, Language, InputMethod } from '@/types';
 import { translations } from '@/lib/translations';
+import PDFUpload from '@/components/PDFUpload';
 
 export default function Home() {
   const [language, setLanguage] = useState<Language>('tr');
@@ -12,6 +13,7 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AnalyzeResumeResponse | null>(null);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+  const [inputMethod, setInputMethod] = useState<InputMethod>('text');
 
   const t = translations[language];
 
@@ -49,6 +51,15 @@ export default function Home() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleTextExtracted = (text: string) => {
+    setResumeText(text);
+    setError(null);
+  };
+
+  const handlePDFError = (errorMessage: string) => {
+    setError(errorMessage);
   };
 
   const copyToClipboard = async (text: string, index: number) => {
@@ -140,17 +151,68 @@ export default function Home() {
               </select>
             </div>
 
+            {/* Input Method Tabs */}
             <div className="mb-4">
-              <label className="block text-slate-300 text-sm font-medium mb-2">
-                {t.resumeText}
-              </label>
-              <textarea
-                value={resumeText}
-                onChange={(e) => setResumeText(e.target.value)}
-                placeholder={t.resumePlaceholder}
-                className="w-full h-96 bg-slate-700 text-white border border-slate-600 rounded-lg px-4 py-3 resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-slate-500"
-              />
+              <div className="flex rounded-lg bg-slate-700 p-1">
+                <button
+                  onClick={() => setInputMethod('text')}
+                  className={`flex-1 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                    inputMethod === 'text'
+                      ? 'bg-blue-600 text-white'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {t.inputMethodText}
+                </button>
+                <button
+                  onClick={() => setInputMethod('pdf')}
+                  className={`flex-1 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                    inputMethod === 'pdf'
+                      ? 'bg-blue-600 text-white'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {t.inputMethodPdf}
+                </button>
+              </div>
             </div>
+
+            {/* Conditional Input Area */}
+            <div className="mb-4">
+              {inputMethod === 'text' ? (
+                <>
+                  <label className="block text-slate-300 text-sm font-medium mb-2">
+                    {t.resumeText}
+                  </label>
+                  <textarea
+                    value={resumeText}
+                    onChange={(e) => setResumeText(e.target.value)}
+                    placeholder={t.resumePlaceholder}
+                    className="w-full h-80 bg-slate-700 text-white border border-slate-600 rounded-lg px-4 py-3 resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-slate-500"
+                  />
+                </>
+              ) : (
+                <PDFUpload
+                  language={language}
+                  onTextExtracted={handleTextExtracted}
+                  onError={handlePDFError}
+                />
+              )}
+            </div>
+
+            {/* Show extracted text preview when PDF is used */}
+            {inputMethod === 'pdf' && resumeText && (
+              <div className="mb-4">
+                <label className="block text-slate-300 text-sm font-medium mb-2">
+                  {t.pdfExtracted} - {t.resumeText}
+                </label>
+                <textarea
+                  value={resumeText}
+                  onChange={(e) => setResumeText(e.target.value)}
+                  className="w-full h-40 bg-slate-700 text-white border border-slate-600 rounded-lg px-4 py-3 resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                />
+              </div>
+            )}
 
             {error && (
               <div className="mb-4 p-3 bg-red-900/50 border border-red-500 rounded-lg text-red-300">
@@ -160,7 +222,7 @@ export default function Home() {
 
             <button
               onClick={handleAnalyze}
-              disabled={isLoading}
+              disabled={isLoading || !resumeText.trim()}
               className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-800 disabled:cursor-not-allowed text-white font-semibold py-3 px-6 rounded-lg transition-colors flex items-center justify-center gap-2"
             >
               {isLoading ? (

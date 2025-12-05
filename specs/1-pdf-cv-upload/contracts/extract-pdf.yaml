@@ -1,0 +1,190 @@
+openapi: 3.0.3
+info:
+  title: PDF Text Extraction API
+  description: CV PDF dosyalarından metin çıkarma endpoint'i
+  version: 1.0.0
+
+servers:
+  - url: /api
+    description: Next.js API Routes
+
+paths:
+  /extract-pdf:
+    post:
+      summary: PDF'den metin çıkar
+      description: |
+        Yüklenen PDF dosyasından metin içeriğini çıkarır.
+        Çıkarılan metin CV analizi için kullanılabilir.
+      operationId: extractPdf
+      tags:
+        - PDF
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: PDF dosyası (max 10MB)
+            encoding:
+              file:
+                contentType: application/pdf
+      responses:
+        '200':
+          description: Metin başarıyla çıkarıldı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExtractSuccessResponse'
+              example:
+                success: true
+                text: |
+                  AHMET YILMAZ
+                  Senior Software Engineer
+
+                  ÖZET
+                  10+ yıl yazılım geliştirme deneyimi...
+                pages: 2
+                info:
+                  title: "CV - Ahmet Yılmaz"
+                  author: "Microsoft Word"
+        '400':
+          description: Geçersiz istek (dosya yok, yanlış format, boyut aşımı)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExtractErrorResponse'
+              examples:
+                no_file:
+                  summary: Dosya yüklenmedi
+                  value:
+                    success: false
+                    error: "PDF dosyası gereklidir"
+                    code: "INVALID_FILE_TYPE"
+                wrong_type:
+                  summary: Yanlış dosya türü
+                  value:
+                    success: false
+                    error: "Sadece PDF dosyaları kabul edilmektedir"
+                    code: "INVALID_FILE_TYPE"
+                too_large:
+                  summary: Dosya çok büyük
+                  value:
+                    success: false
+                    error: "Dosya boyutu 10MB'dan küçük olmalıdır"
+                    code: "FILE_TOO_LARGE"
+        '422':
+          description: PDF işlenemedi (şifreli, bozuk, metin yok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExtractErrorResponse'
+              examples:
+                encrypted:
+                  summary: Şifreli PDF
+                  value:
+                    success: false
+                    error: "Şifreli PDF dosyaları desteklenmemektedir"
+                    code: "ENCRYPTED_PDF"
+                no_text:
+                  summary: Metin içeriği yok
+                  value:
+                    success: false
+                    error: "PDF'de çıkarılabilir metin bulunamadı. Lütfen metin tabanlı bir PDF yükleyin."
+                    code: "NO_TEXT_CONTENT"
+                corrupted:
+                  summary: Bozuk dosya
+                  value:
+                    success: false
+                    error: "PDF dosyası bozuk veya okunamıyor"
+                    code: "CORRUPTED_FILE"
+        '500':
+          description: Sunucu hatası
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExtractErrorResponse'
+              example:
+                success: false
+                error: "PDF işlenirken beklenmeyen bir hata oluştu"
+                code: "PROCESSING_ERROR"
+
+components:
+  schemas:
+    ExtractSuccessResponse:
+      type: object
+      required:
+        - success
+        - text
+        - pages
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+          description: İşlem başarılı
+        text:
+          type: string
+          minLength: 1
+          description: PDF'den çıkarılan metin içeriği
+        pages:
+          type: integer
+          minimum: 1
+          description: PDF'deki toplam sayfa sayısı
+        info:
+          $ref: '#/components/schemas/PDFInfo'
+
+    ExtractErrorResponse:
+      type: object
+      required:
+        - success
+        - error
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+          description: İşlem başarısız
+        error:
+          type: string
+          description: Kullanıcı dostu hata mesajı
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+
+    PDFInfo:
+      type: object
+      description: PDF metadata (opsiyonel)
+      properties:
+        title:
+          type: string
+          description: PDF başlığı
+        author:
+          type: string
+          description: Yazar
+        subject:
+          type: string
+          description: Konu
+        creator:
+          type: string
+          description: Oluşturan uygulama
+
+    ErrorCode:
+      type: string
+      enum:
+        - INVALID_FILE_TYPE
+        - FILE_TOO_LARGE
+        - ENCRYPTED_PDF
+        - NO_TEXT_CONTENT
+        - CORRUPTED_FILE
+        - PROCESSING_ERROR
+      description: |
+        Hata kodları:
+        - INVALID_FILE_TYPE: PDF olmayan dosya
+        - FILE_TOO_LARGE: 10MB'dan büyük dosya
+        - ENCRYPTED_PDF: Şifreli PDF
+        - NO_TEXT_CONTENT: Metin içeriği yok (görsel PDF)
+        - CORRUPTED_FILE: Bozuk dosya
+        - PROCESSING_ERROR: Genel işleme hatası
