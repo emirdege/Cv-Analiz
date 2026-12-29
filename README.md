@@ -1,110 +1,55 @@
-# AI Resume Analyzer & ATS Booster
+# AI Resume Analyzer
 
-An AI-powered resume analysis tool that helps you optimize your resume for Applicant Tracking Systems (ATS). Get instant feedback on your resume's strengths, gaps, and receive suggested bullet points to improve your chances of landing your dream job.
+Scores a resume from 0 to 100 for applicant tracking systems and shows what to fix.
 
-## Features
+<img src="docs/screenshot.png" alt="AI Resume Analyzer with an example result" width="760">
 
-- **ATS Score Analysis**: Get a score from 0-100 indicating how well your resume is optimized for ATS
-- **Strengths Detection**: Identify the strong points in your resume
-- **Gap Analysis**: Discover missing skills and areas for improvement
-- **Suggested Bullet Points**: Get AI-generated bullet points you can add to your resume
-- **Target Role Optimization**: Optionally specify a target role for more tailored feedback
+*Analysis of a made-up QA resume. The output shown is sample data.*
 
-## Tech Stack
+## What it does
 
-- **Framework**: Next.js 14+ (App Router)
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS
-- **AI Provider**: OpenRouter (compatible with Claude, GPT, and other models)
+- Gives an ATS score with strengths, gaps and missing skills.
+- Suggests bullet points you can copy into the resume.
+- Adjusts the feedback to one of 10 target roles, such as QA Engineer or Mobile Developer.
+- Works in Turkish and English, for both the interface and the analysis.
 
-## Setup
+## How it works
 
-### 1. Install Dependencies
+1. The browser sends the resume text, role and language to `POST /api/analyze-resume`.
+2. The server asks the model for a fixed JSON format with a written scoring scale, so scores follow the same bands.
+3. The answer is checked before it is shown: missing fields are rejected and the score is kept between 0 and 100.
+
+Built with Next.js 14, TypeScript, Tailwind CSS, OpenRouter.
+
+## Run it locally
+
+You need Node.js 18.17 or newer and an [OpenRouter API key](https://openrouter.ai/keys).
 
 ```bash
+git clone https://github.com/emirdege/Cv-Analiz.git
+cd Cv-Analiz
 npm install
-```
-
-### 2. Configure Environment Variables
-
-Create a `.env.local` file in the root directory:
-
-```bash
 cp .env.example .env.local
-```
-
-Then edit `.env.local` and add your API key:
-
-```env
-OPENROUTER_API_KEY=your_openrouter_api_key_here
-MODEL_ID=google/gemma-3-27b-it:free
-```
-
-### 3. Get Your OpenRouter API Key
-
-1. Go to [OpenRouter](https://openrouter.ai/)
-2. Sign up or log in
-3. Navigate to [API Keys](https://openrouter.ai/keys)
-4. Create a new API key
-5. Copy the key and paste it in your `.env.local` file
-
-### 4. Run the Development Server
-
-```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Add your key to `.env.local` before the last command, then open http://localhost:3000.
 
-## Changing AI Models
+`MODEL_ID` is set to `openrouter/free`, which picks one of OpenRouter's free models. For steadier results, use any model ID from the [model list](https://openrouter.ai/models).
 
-You can switch to different AI models by changing the `MODEL_ID` in your `.env.local` file:
+## Limits
 
-### Free Models
-- `google/gemma-3-27b-it:free` (Default)
-- `meta-llama/llama-3.2-3b-instruct:free`
+- The score is an estimate by a language model, not the result of a real ATS, and can change between runs.
+- It takes pasted text. There is no PDF upload.
+- The app has no database, but the text is sent to the model provider you choose. Leave out personal details you do not want to share.
 
-### Claude Models (Paid)
-- `anthropic/claude-3-haiku` - Fast and cost-effective
-- `anthropic/claude-3-sonnet` - Balanced performance
-- `anthropic/claude-3-opus` - Most capable
+<details>
+<summary><b>Türkçe</b></summary>
+<br>
 
-### Other Models
-Check [OpenRouter Models](https://openrouter.ai/models) for a full list of available models.
+CV metnini 0 ile 100 arasında puanlar, güçlü yönleri, eksikleri ve eklenebilecek maddeleri gösterir. 10 hedef rol ve iki dil destekler. Puan bir yapay zeka tahminidir, gerçek bir ATS sonucu değildir.
 
-## Security Notice
-
-**IMPORTANT**: Never commit your `.env.local` file or expose your API key!
-
-- The `.env*` files are already in `.gitignore`
-- Never hardcode API keys in your code
-- Keep your OpenRouter API key secret
-- All API calls are made server-side only
-
-## Project Structure
-
-```
-src/
-├── app/
-│   ├── api/
-│   │   └── analyze-resume/
-│   │       └── route.ts    # API endpoint for resume analysis
-│   ├── globals.css         # Global styles
-│   ├── layout.tsx          # Root layout
-│   └── page.tsx            # Main page component
-├── lib/
-│   └── openrouter.ts       # OpenRouter API helper
-└── types/
-    └── index.ts            # TypeScript type definitions
-```
-
-## Usage
-
-1. Paste your resume text in the left pane
-2. Optionally select a target role
-3. Click "Analyze Resume"
-4. View your ATS score, strengths, gaps, and suggested improvements
-5. Click the copy icon to copy suggested bullet points
+</details>
 
 ## License
 
